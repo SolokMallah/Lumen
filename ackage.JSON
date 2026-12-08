@@ -1,0 +1,11 @@
+{
+  "name": "lumen",
+  "version": "1.0.0",
+  "description": "AI search engine with live web results, image search and Claude answers",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

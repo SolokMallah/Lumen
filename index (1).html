@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Source+Serif+4:wght@400&display=swap">
+<style>
+:root{--bg:#f6f7fa;--card:#fff;--ink:#14202b;--mute:#5d6b79;--line:#dde2e9;--acc:#2f5bff;--soft:#e8edff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f151c;--card:#171f28;--ink:#e8edf2;--mute:#93a1af;--line:#2a3541;--acc:#7b9bff;--soft:#1d2a4d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+.top{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:1.5rem;letter-spacing:-.02em;cursor:pointer}.logo i{font-style:normal;color:var(--acc)}
+.box{flex:1;min-width:240px;display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:4px 6px 4px 16px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.box:focus-within{border-color:var(--acc)}
+.box svg{width:20px;height:20px;flex:none;stroke:var(--mute);fill:none;stroke-width:2}
+.box input{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:1.05rem;outline:0;min-width:0}
+.ib{border:0;background:none;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;color:var(--acc);padding:0}
+.ib:hover{background:var(--soft)}.ib svg{stroke:currentColor}
+.isHome .top{flex-direction:column;margin-top:16vh;gap:28px}.isHome .logo{font-size:3.4rem;cursor:default}
+.isHome .box{width:100%;max-width:620px;flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:24px}
+.chip{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 14px;font-size:.9rem}
+.chip:hover{border-color:var(--acc)}.sm{font-size:.75rem;padding:2px 10px;color:var(--acc)}
+.tabs{display:flex;gap:4px;margin:16px 0 8px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;border:0;background:none;color:var(--mute);padding:8px 14px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--acc);border-color:var(--acc);font-weight:700}
+.ai{background:var(--card);border:1.5px solid var(--acc);border-radius:14px;padding:16px 18px;margin-top:12px}
+.ai h2{margin:0 0 8px;font-size:.95rem;color:var(--acc);display:flex;gap:8px;align-items:center}
+.ans,.ao{white-space:pre-wrap}.ans{font:400 1.05rem/1.65 "Source Serif 4",Georgia,serif}
+.turn+.turn{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.turn b{display:block;margin-bottom:4px}
+.cite{color:var(--acc);font:700 .75rem "Bricolage Grotesque",sans-serif;text-decoration:none;vertical-align:super;margin:0 1px}
+.ai small{display:block;color:var(--mute);margin-top:8px}
+.fq,.aq,.lt{width:100%;border:1.5px solid var(--line);border-radius:20px;padding:8px 14px;background:none;color:var(--ink);font:inherit;margin-top:10px}
+.rh{font-size:.95rem;color:var(--mute);margin:22px 0 0;font-weight:500;border-top:1px solid var(--line);padding-top:14px}
+#rl{display:flex;flex-direction:column;gap:6px;margin-top:10px}#rl .chip{text-align:left;border-radius:10px;padding:8px 12px}
+.res{position:relative;padding:14px 44px 14px 0;border-bottom:1px solid var(--line)}
+.src{font-size:.8rem;color:var(--mute)}.res h3{margin:2px 0 4px;font-size:1.15rem;font-weight:500}
+.res h3 a{color:var(--acc);text-decoration:none}.res h3 a:hover{text-decoration:underline}.res p{margin:0;font-size:.96rem}
+.ask{position:absolute;right:0;top:14px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--acc);cursor:pointer}
+.ap{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}.ap[hidden]{display:none}
+.aq{margin-top:8px;border-radius:10px;padding:7px 10px;font-size:.92rem}.ao{margin-top:8px;font-size:.93rem}
+.ig{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.ig img{width:100%;height:130px;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
+.none{color:var(--mute);padding:20px 0}
+dialog{border:0;border-radius:18px;padding:18px 20px;max-width:440px;width:92%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,16,24,.5)}.mh{display:flex;justify-content:space-between;align-items:center}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--mute);cursor:pointer;margin:12px 0}.drop:hover{border-color:var(--acc);color:var(--acc)}
+.go{margin-top:10px;width:100%;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:500;cursor:pointer}
+#lp{text-align:center;margin-top:12px}#lp img{max-width:100%;max-height:200px;border-radius:10px}.note{color:var(--mute);font-size:.9rem;margin-top:8px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap isHome" id="wrap">
+ <div class="top">
+  <div class="logo" id="logo">Lumen<i>.</i></div>
+  <div class="box">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+   <input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off">
+   <button class="ib" id="lens" aria-label="Search by image" title="Search by image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></button>
+  </div>
+ </div>
+ <div id="out"></div>
+</div>
+<dialog id="dlg">
+ <div class="mh"><b>Search by image</b><button class="ib" id="dx" aria-label="Close">✕</button></div>
+ <label class="drop">Upload an image<input type="file" id="lf" accept="image/*" hidden></label>
+ <input id="mt" class="lt" placeholder="Or describe an image to create">
+ <button class="go" id="mk">Create image</button>
+ <div id="lp"></div><div id="ln" class="note"></div>
+</dialog>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let H=[],WEB=[],Q="",IMGS=false;
+const api=async(p,b)=>{const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong");return j};
+const cite=(t,W)=>esc(t).replace(/\[(\d)\]/g,(m,n)=>W[n-1]?`<a class="cite" href="${esc(W[n-1].url)}" target="_blank" rel="noopener" title="${esc(W[n-1].host)}">${n}</a>`:m);
+function home(){$("#wrap").classList.add("isHome");$("#q").value="";$("#out").innerHTML='<div class="chips">'+["how do AI overviews work","what is retrieval augmented generation","latest AI search engines","how does semantic search work"].map(x=>`<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join("")+"</div>"}
+const shell=()=>`<div class="tabs"><button class="on" data-t="all">All</button><button data-t="img">Images</button></div>
+<div id="all"><section class="ai"><h2>AI overview <button class="chip sm" id="sum">✦ Summarize</button></h2><div id="turns"></div><small>AI-generated from the web results below. Check important facts.</small><input id="fq" class="fq" placeholder="Ask a follow-up" autocomplete="off"></section>
+<div id="rq" hidden><h2 class="rh">Related questions</h2><div id="rl"></div></div><h2 class="rh">Web results</h2><div id="web"></div></div><div id="imgs" hidden></div>`;
+function showWeb(){$("#web").innerHTML=WEB.map((r,i)=>`<article class="res" data-i="${i}"><div class="src">${esc(r.host)}</div><h3><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></h3><p>${esc(r.desc)}</p><button class="ask" aria-label="Ask AI about this page" title="Summarize or ask about this page">✦</button><div class="ap" hidden><button class="chip sm" data-sum>Summarize</button><input class="aq" placeholder="Ask a question about this page"><div class="ao"></div></div></article>`).join("")||'<p class="none">No web results.</p>'}
+function addTurn(q){const t=document.createElement("div");t.className="turn";t.innerHTML=(q?"<b></b>":"")+'<div class="ans">Searching the web…</div>';if(q)t.firstChild.textContent=q;$("#turns").append(t);return t.querySelector(".ans")}
+async function run(q,follow){q=q.trim();if(!q)return;Q=q;$("#q").value=q;$("#wrap").classList.remove("isHome");
+ if(!follow){H=[];$("#out").innerHTML=shell()}
+ const ans=addTurn(follow?q:"");IMGS=false;
+ try{const s=await api("/api/search?q="+encodeURIComponent(q));WEB=s.web;const W=WEB.slice(0,5);showWeb();ans.textContent="Writing the answer…";
+  const r=await api("/api/answer",{q,history:H,sources:W});ans.innerHTML=cite(r.answer,W);H.push({role:"user",content:q},{role:"assistant",content:r.answer});
+  $("#rq").hidden=!r.related.length;$("#rl").innerHTML=r.related.map(x=>`<button class="chip" data-q="${esc(x)}" data-f="1">${esc(x)}</button>`).join("")
+ }catch(e){ans.textContent=e.message}}
+async function summarizeLast(){if(!H.length)return;const ans=addTurn("Summary");try{const r=await api("/api/answer",{q:"Summarize your previous answer in two sentences.",history:H,sources:[]});ans.textContent=r.answer}catch(e){ans.textContent=e.message}}
+async function askPage(card,question){const r=WEB[card.dataset.i],o=card.querySelector(".ao");o.textContent="Reading the page…";try{o.textContent=(await api("/api/ask",{url:r.url,title:r.title,question})).answer}catch(e){o.textContent=e.message}}
+async function loadImgs(){const p=$("#imgs");p.innerHTML='<p class="none">Loading images…</p>';try{const j=await api("/api/images?q="+encodeURIComponent(Q));p.innerHTML=j.images.length?'<div class="ig">'+j.images.map(i=>`<a href="${esc(i.page)}" target="_blank" rel="noopener" title="${esc(i.title)}"><img src="${esc(i.thumb)}" alt="${esc(i.title)}" loading="lazy"></a>`).join("")+"</div>":'<p class="none">No images found.</p>'}catch(e){p.innerHTML='<p class="none">'+esc(e.message)+"</p>"}}
+const shrink=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1024/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.85))};i.onerror=()=>no(new Error("Couldn't read that image"));i.src=URL.createObjectURL(f)});
+document.addEventListener("click",e=>{const t=e.target;let c;
+ if(c=t.closest("[data-q]"))return run(c.dataset.q,!!c.dataset.f);
+ if(c=t.closest("[data-t]")){document.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b===c));const im=c.dataset.t==="img";$("#all").hidden=im;$("#imgs").hidden=!im;if(im&&!IMGS){IMGS=true;loadImgs()}return}
+ if(c=t.closest(".ask")){const p=c.parentNode.querySelector(".ap");p.hidden=!p.hidden;return}
+ if(c=t.closest("[data-sum]"))return askPage(c.closest(".res"),"");
+ if(t.closest("#sum"))return summarizeLast();
+ if(t.closest("#lens"))return $("#dlg").showModal();
+ if(t.closest("#dx"))return $("#dlg").close();
+ if(t.closest("#logo"))return home()});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const t=e.target,v=t.value&&t.value.trim();if(!v)return;
+ if(t.id==="q")run(v);else if(t.id==="fq"){t.value="";run(v,true)}else if(t.classList.contains("aq"))askPage(t.closest(".res"),v)});
+$("#lf").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#ln").textContent="Looking at your image…";try{const d=await shrink(f);$("#lp").innerHTML=`<img src="${d}" alt="Your image">`;const r=await api("/api/lens",{image:d});$("#dlg").close();run(r.query)}catch(x){$("#ln").textContent=x.message}e.target.value=""};
+$("#mk").onclick=async()=>{const t=$("#mt").value.trim();if(!t)return;$("#ln").textContent="Drawing…";$("#lp").innerHTML="";try{const r=await api("/api/make",{prompt:t});$("#lp").innerHTML='<img alt="Generated image" src="data:image/svg+xml,'+encodeURIComponent(r.svg)+'">';$("#ln").textContent="AI-drawn illustration, not a photo."}catch(x){$("#ln").textContent=x.message}};
+home();
+</script>
+</body>
+</html>
