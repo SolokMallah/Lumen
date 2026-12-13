@@ -51,9 +51,21 @@ dialog::backdrop{background:rgba(10,16,24,.5)}.mh{display:flex;justify-content:s
 .go{margin-top:10px;width:100%;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:500;cursor:pointer}
 #lp{text-align:center;margin-top:12px}#lp img{max-width:100%;max-height:200px;border-radius:10px}.note{color:var(--mute);font-size:.9rem;margin-top:8px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.tabbar{display:flex;gap:4px;align-items:flex-end;padding:8px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--card)}
+.tab{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;max-width:190px;cursor:pointer;color:var(--mute);font-size:.88rem;background:var(--bg);opacity:.85}
+.tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tab.on{color:var(--ink);font-weight:700;opacity:1}
+.tab.inc::before{content:"";width:8px;height:8px;border-radius:50%;background:#9b6bff;flex:none}
+.x{border:0;background:none;color:inherit;cursor:pointer;font-size:1.05rem;line-height:1;padding:0 4px;border-radius:50%}.x:hover{background:var(--soft)}
+.tabbar .ib{width:30px;height:30px;font-size:1.2rem;margin-bottom:4px}.tabbar .chip{margin-bottom:5px;white-space:nowrap}
+.pane[hidden]{display:none}
+body.incog{--bg:#17122b;--card:#201a3a;--line:#3a3160;--acc:#b79cff;--soft:#2c2350;--ink:#efeaff;--mute:#a79fc7}
+.inote{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:18px auto 0;max-width:620px;font-size:.92rem;color:var(--mute);text-align:left}.inote b{color:var(--ink)}
+.lab{text-align:center;color:var(--mute);font-size:.85rem;margin-top:22px}.lab+.chips{margin-top:8px}
 </style>
 </head>
 <body>
+<div class="tabbar" id="tabs"></div>
 <div class="wrap isHome" id="wrap">
  <div class="top">
   <div class="logo" id="logo">Lumen<i>.</i></div>
@@ -63,7 +75,7 @@ dialog::backdrop{background:rgba(10,16,24,.5)}.mh{display:flex;justify-content:s
    <button class="ib" id="lens" aria-label="Search by image" title="Search by image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></button>
   </div>
  </div>
- <div id="out"></div>
+ <div id="panes"></div>
 </div>
 <dialog id="dlg">
  <div class="mh"><b>Search by image</b><button class="ib" id="dx" aria-label="Close">✕</button></div>
@@ -73,41 +85,57 @@ dialog::backdrop{background:rgba(10,16,24,.5)}.mh{display:flex;justify-content:s
  <div id="lp"></div><div id="ln" class="note"></div>
 </dialog>
 <script>
-const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let H=[],WEB=[],Q="",IMGS=false;
+const G=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tabs=[];let T=null,seq=0;
+const Q$=(t,s)=>t.pane.querySelector(s),tabOf=el=>tabs.find(t=>t.pane===el.closest(".pane"));
 const api=async(p,b)=>{const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong");return j};
 const cite=(t,W)=>esc(t).replace(/\[(\d)\]/g,(m,n)=>W[n-1]?`<a class="cite" href="${esc(W[n-1].url)}" target="_blank" rel="noopener" title="${esc(W[n-1].host)}">${n}</a>`:m);
-function home(){$("#wrap").classList.add("isHome");$("#q").value="";$("#out").innerHTML='<div class="chips">'+["how do AI overviews work","what is retrieval augmented generation","latest AI search engines","how does semantic search work"].map(x=>`<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join("")+"</div>"}
+const hist=()=>{try{return JSON.parse(localStorage.getItem("lumen_hist")||"[]")}catch{return[]}};
+const saveHist=q=>{try{localStorage.setItem("lumen_hist",JSON.stringify([q,...hist().filter(x=>x!==q)].slice(0,6)))}catch{}};
+function renderBar(){G("#tabs").innerHTML=tabs.map(t=>`<div class="tab${t===T?" on":""}${t.incog?" inc":""}" data-id="${t.id}" title="${esc(t.title)}"><span>${esc(t.title)}</span><button class="x" data-x="${t.id}" aria-label="Close tab">×</button></div>`).join("")+'<button class="ib" id="nt" title="New tab" aria-label="New tab">+</button><button class="chip sm" id="ni" title="Open an incognito tab">Incognito</button>'}
+function newTab(incog){const pane=document.createElement("div");pane.className="pane";G("#panes").append(pane);const t={id:++seq,incog,pane,H:[],WEB:[],Q:"",IMGS:false,started:false,title:incog?"Incognito":"New tab",q:""};tabs.push(t);switchTab(t);return t}
+function switchTab(t){if(T&&tabs.includes(T))T.q=G("#q").value;T=t;tabs.forEach(x=>x.pane.hidden=x!==t);document.body.classList.toggle("incog",t.incog);G("#q").value=t.q;G("#wrap").classList.toggle("isHome",!t.started);if(!t.started&&!t.pane.innerHTML)home(t);renderBar()}
+function closeTab(id){const i=tabs.findIndex(t=>t.id===id),t=tabs[i];t.pane.remove();tabs.splice(i,1);if(!tabs.length)return newTab(false);if(t===T)switchTab(tabs[Math.max(0,i-1)]);else renderBar()}
+function home(t){t.started=false;t.title=t.incog?"Incognito":"New tab";t.q="";t.H=[];if(t===T){G("#q").value="";G("#wrap").classList.add("isHome")}
+ const h=t.incog?[]:hist(),sug=h.length?h:["how do AI overviews work","what is retrieval augmented generation","latest AI search engines","how does semantic search work"];
+ t.pane.innerHTML=(t.incog?'<div class="inote"><b>You’re in an incognito tab.</b> Lumen won’t save your searches in this browser, and this tab’s history disappears when you close it. Websites, DuckDuckGo, Google’s Gemini service and your internet provider can still see what you search.</div>':"")+(h.length?'<div class="lab">Recent searches</div>':"")+'<div class="chips">'+sug.map(x=>`<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join("")+"</div>";renderBar()}
 const shell=()=>`<div class="tabs"><button class="on" data-t="all">All</button><button data-t="img">Images</button></div>
 <div id="all"><section class="ai"><h2>AI overview <button class="chip sm" id="sum">✦ Summarize</button></h2><div id="turns"></div><small>AI-generated from the web results below. Check important facts.</small><input id="fq" class="fq" placeholder="Ask a follow-up" autocomplete="off"></section>
 <div id="rq" hidden><h2 class="rh">Related questions</h2><div id="rl"></div></div><h2 class="rh">Web results</h2><div id="web"></div></div><div id="imgs" hidden></div>`;
-function showWeb(){$("#web").innerHTML=WEB.map((r,i)=>`<article class="res" data-i="${i}"><div class="src">${esc(r.host)}</div><h3><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></h3><p>${esc(r.desc)}</p><button class="ask" aria-label="Ask AI about this page" title="Summarize or ask about this page">✦</button><div class="ap" hidden><button class="chip sm" data-sum>Summarize</button><input class="aq" placeholder="Ask a question about this page"><div class="ao"></div></div></article>`).join("")||'<p class="none">No web results.</p>'}
-function addTurn(q){const t=document.createElement("div");t.className="turn";t.innerHTML=(q?"<b></b>":"")+'<div class="ans">Searching the web…</div>';if(q)t.firstChild.textContent=q;$("#turns").append(t);return t.querySelector(".ans")}
-async function run(q,follow){q=q.trim();if(!q)return;Q=q;$("#q").value=q;$("#wrap").classList.remove("isHome");
- if(!follow){H=[];$("#out").innerHTML=shell()}
- const ans=addTurn(follow?q:"");IMGS=false;
- try{const s=await api("/api/search?q="+encodeURIComponent(q));WEB=s.web;const W=WEB.slice(0,5);showWeb();ans.textContent="Writing the answer…";
-  const r=await api("/api/answer",{q,history:H,sources:W});ans.innerHTML=cite(r.answer,W);H.push({role:"user",content:q},{role:"assistant",content:r.answer});
-  $("#rq").hidden=!r.related.length;$("#rl").innerHTML=r.related.map(x=>`<button class="chip" data-q="${esc(x)}" data-f="1">${esc(x)}</button>`).join("")
+function showWeb(t){Q$(t,"#web").innerHTML=t.WEB.map((r,i)=>`<article class="res" data-i="${i}"><div class="src">${esc(r.host)}</div><h3><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></h3><p>${esc(r.desc)}</p><button class="ask" aria-label="Ask AI about this page" title="Summarize or ask about this page">✦</button><div class="ap" hidden><button class="chip sm" data-sum>Summarize</button><input class="aq" placeholder="Ask a question about this page"><div class="ao"></div></div></article>`).join("")||'<p class="none">No web results.</p>'}
+function addTurn(t,q){const d=document.createElement("div");d.className="turn";d.innerHTML=(q?"<b></b>":"")+'<div class="ans">Searching the web…</div>';if(q)d.firstChild.textContent=q;Q$(t,"#turns").append(d);return d.querySelector(".ans")}
+async function run(q,follow,t=T){q=q.trim();if(!q)return;t.Q=q;t.title=q.slice(0,24);t.started=true;if(t===T){G("#q").value=q;G("#wrap").classList.remove("isHome")}
+ if(!t.incog)saveHist(q);if(!follow){t.H=[];t.pane.innerHTML=shell()}
+ const ans=addTurn(t,follow?q:"");t.IMGS=false;renderBar();
+ try{const s=await api("/api/search?q="+encodeURIComponent(q));t.WEB=s.web;const W=t.WEB.slice(0,5);showWeb(t);ans.textContent="Writing the answer…";
+  const r=await api("/api/answer",{q,history:t.H,sources:W});ans.innerHTML=cite(r.answer,W);t.H.push({role:"user",content:q},{role:"assistant",content:r.answer});
+  Q$(t,"#rq").hidden=!r.related.length;Q$(t,"#rl").innerHTML=r.related.map(x=>`<button class="chip" data-q="${esc(x)}" data-f="1">${esc(x)}</button>`).join("")
  }catch(e){ans.textContent=e.message}}
-async function summarizeLast(){if(!H.length)return;const ans=addTurn("Summary");try{const r=await api("/api/answer",{q:"Summarize your previous answer in two sentences.",history:H,sources:[]});ans.textContent=r.answer}catch(e){ans.textContent=e.message}}
-async function askPage(card,question){const r=WEB[card.dataset.i],o=card.querySelector(".ao");o.textContent="Reading the page…";try{o.textContent=(await api("/api/ask",{url:r.url,title:r.title,question})).answer}catch(e){o.textContent=e.message}}
-async function loadImgs(){const p=$("#imgs");p.innerHTML='<p class="none">Loading images…</p>';try{const j=await api("/api/images?q="+encodeURIComponent(Q));p.innerHTML=j.images.length?'<div class="ig">'+j.images.map(i=>`<a href="${esc(i.page)}" target="_blank" rel="noopener" title="${esc(i.title)}"><img src="${esc(i.thumb)}" alt="${esc(i.title)}" loading="lazy"></a>`).join("")+"</div>":'<p class="none">No images found.</p>'}catch(e){p.innerHTML='<p class="none">'+esc(e.message)+"</p>"}}
+async function summarizeLast(t){if(!t.H.length)return;const ans=addTurn(t,"Summary");try{const r=await api("/api/answer",{q:"Summarize your previous answer in two sentences.",history:t.H,sources:[]});ans.textContent=r.answer}catch(e){ans.textContent=e.message}}
+async function askPage(t,card,question){const r=t.WEB[card.dataset.i],o=card.querySelector(".ao");o.textContent="Reading the page…";try{o.textContent=(await api("/api/ask",{url:r.url,title:r.title,question})).answer}catch(e){o.textContent=e.message}}
+async function loadImgs(t){const p=Q$(t,"#imgs");p.innerHTML='<p class="none">Loading images…</p>';try{const j=await api("/api/images?q="+encodeURIComponent(t.Q));p.innerHTML=j.images.length?'<div class="ig">'+j.images.map(i=>`<a href="${esc(i.page)}" target="_blank" rel="noopener" title="${esc(i.title)}"><img src="${esc(i.thumb)}" alt="${esc(i.title)}" loading="lazy"></a>`).join("")+"</div>":'<p class="none">No images found.</p>'}catch(e){p.innerHTML='<p class="none">'+esc(e.message)+"</p>"}}
 const shrink=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1024/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.85))};i.onerror=()=>no(new Error("Couldn't read that image"));i.src=URL.createObjectURL(f)});
-document.addEventListener("click",e=>{const t=e.target;let c;
- if(c=t.closest("[data-q]"))return run(c.dataset.q,!!c.dataset.f);
- if(c=t.closest("[data-t]")){document.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b===c));const im=c.dataset.t==="img";$("#all").hidden=im;$("#imgs").hidden=!im;if(im&&!IMGS){IMGS=true;loadImgs()}return}
- if(c=t.closest(".ask")){const p=c.parentNode.querySelector(".ap");p.hidden=!p.hidden;return}
- if(c=t.closest("[data-sum]"))return askPage(c.closest(".res"),"");
- if(t.closest("#sum"))return summarizeLast();
- if(t.closest("#lens"))return $("#dlg").showModal();
- if(t.closest("#dx"))return $("#dlg").close();
- if(t.closest("#logo"))return home()});
-document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const t=e.target,v=t.value&&t.value.trim();if(!v)return;
- if(t.id==="q")run(v);else if(t.id==="fq"){t.value="";run(v,true)}else if(t.classList.contains("aq"))askPage(t.closest(".res"),v)});
-$("#lf").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#ln").textContent="Looking at your image…";try{const d=await shrink(f);$("#lp").innerHTML=`<img src="${d}" alt="Your image">`;const r=await api("/api/lens",{image:d});$("#dlg").close();run(r.query)}catch(x){$("#ln").textContent=x.message}e.target.value=""};
-$("#mk").onclick=async()=>{const t=$("#mt").value.trim();if(!t)return;$("#ln").textContent="Drawing…";$("#lp").innerHTML="";try{const r=await api("/api/make",{prompt:t});$("#lp").innerHTML='<img alt="Generated image" src="data:image/svg+xml,'+encodeURIComponent(r.svg)+'">';$("#ln").textContent="AI-drawn illustration, not a photo."}catch(x){$("#ln").textContent=x.message}};
-home();
+document.addEventListener("click",e=>{const x=e.target;let c;
+ if(c=x.closest("[data-x]"))return closeTab(+c.dataset.x);
+ if(c=x.closest(".tab"))return switchTab(tabs.find(t=>t.id==c.dataset.id));
+ if(x.closest("#nt"))return newTab(false);
+ if(x.closest("#ni"))return newTab(true);
+ if(x.closest("#lens"))return G("#dlg").showModal();
+ if(x.closest("#dx"))return G("#dlg").close();
+ if(x.closest("#logo"))return home(T);
+ const t=tabOf(x)||T;
+ if(c=x.closest("[data-q]")){if(e.ctrlKey||e.metaKey||e.shiftKey)return run(c.dataset.q,false,newTab(T.incog));return run(c.dataset.q,!!c.dataset.f,t)}
+ if(c=x.closest("[data-t]")){t.pane.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b===c));const im=c.dataset.t==="img";Q$(t,"#all").hidden=im;Q$(t,"#imgs").hidden=!im;if(im&&!t.IMGS){t.IMGS=true;loadImgs(t)}return}
+ if(c=x.closest(".ask")){const p=c.parentNode.querySelector(".ap");p.hidden=!p.hidden;return}
+ if(c=x.closest("[data-sum]"))return askPage(t,c.closest(".res"),"");
+ if(x.closest("#sum"))return summarizeLast(t)});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const el=e.target,v=el.value&&el.value.trim();if(!v)return;
+ if(el.id==="q"){if(e.ctrlKey||e.metaKey||e.shiftKey)run(v,false,newTab(T.incog));else run(v)}
+ else if(el.id==="fq"){el.value="";run(v,true,tabOf(el))}
+ else if(el.classList.contains("aq"))askPage(tabOf(el),el.closest(".res"),v)});
+G("#lf").onchange=async e=>{const f=e.target.files[0];if(!f)return;G("#ln").textContent="Looking at your image…";try{const d=await shrink(f);G("#lp").innerHTML=`<img src="${d}" alt="Your image">`;const r=await api("/api/lens",{image:d});G("#dlg").close();run(r.query)}catch(x){G("#ln").textContent=x.message}e.target.value=""};
+G("#mk").onclick=async()=>{const t=G("#mt").value.trim();if(!t)return;G("#ln").textContent="Drawing…";G("#lp").innerHTML="";try{const r=await api("/api/make",{prompt:t});G("#lp").innerHTML='<img alt="Generated image" src="data:image/svg+xml,'+encodeURIComponent(r.svg)+'">';G("#ln").textContent="AI-drawn illustration, not a photo."}catch(x){G("#ln").textContent=x.message}};
+newTab(false);
 </script>
 </body>
 </html>
